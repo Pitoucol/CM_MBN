@@ -27,6 +27,9 @@ require_once(__DIR__ . '/../../config.php');
 $courseid = required_param('courseid', PARAM_INT);
 // Action : "backup" (start a backup), "relaunch" or "manual" (after a potential error).
 $action = optional_param('action', 'backup', PARAM_ALPHA);
+// Mode of a backup : "auto" (archives split under the threshold when needed) or "section" (one archive per section).
+// A relaunch after an error uses the automatic mode.
+$mode = optional_param('mode', 'auto', PARAM_ALPHA);
 
 // Login first : the course is only read for a logged in user.
 require_login();
@@ -64,7 +67,7 @@ if ($manager->is_backup_pending($course->id)) {
         null, \core\output\notification::NOTIFY_WARNING);
 }
 
-$strategy = $manager->get_strategy($course->id);
+$strategy = $manager->get_strategy($course->id, $mode);
 $result = $strategy->launch($course->id, $USER->id);
 
 // Steps of the backup, shown once in a popup of the "Downloads and exports" tab.

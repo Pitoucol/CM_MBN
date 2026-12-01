@@ -533,6 +533,16 @@ $string['backup_title_launch'] = 'Lancement';
 $string['backup_title_restore'] = 'Restauration';
 $string['backup_title_error'] = 'Sauvegarde impossible';
 
+// Sauvegarde avec une archive par section.
+$string['backup_mode_auto'] = 'Archives restaurables (découpage automatique)';
+$string['backup_mode_section'] = 'Une archive par section';
+$string['backup_section_prefix'] = 'section{$a}_';
+$string['download_section'] = 'Section {$a}';
+$string['backup_title_bysection'] = 'Une archive par section : {$a} archive(s)';
+$string['backup_step_section_part'] = '{$a->name} (environ {$a->size}) → {$a->file}';
+$string['backup_step_restore_bysection'] = 'Pour restaurer le cours : restaurez l\'archive de la section 0 dans un nouveau cours, puis les autres archives dans ce cours avec « Fusionner la sauvegarde avec ce cours ». Les sections sans activité n\'ont pas d\'archive.';
+$string['backup_error_bysection_limit'] = 'L\'archive de la section « {$a->name} » pèserait {$a->size} : une archive doit peser moins de {$a->threshold}. La sauvegarde automatique est impossible en raison de la taille de la sauvegarde, et aucune sauvegarde n\'a été créée. Faites la sauvegarde vous-même avec la <a href="{$a->link}">sauvegarde manuelle du cours</a>.';
+
 // File aliases converted into real files (alias_files.php, "Downloads and exports" tab).
 $string['coursemanager:convertaliases'] = 'Convertir les alias de fichiers d\'un cours en vrais fichiers';
 $string['table_alias'] = 'Alias';

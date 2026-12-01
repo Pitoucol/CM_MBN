@@ -108,14 +108,19 @@ class manager {
      * limit (see get_archive_limit()) :
      * - strictly under the limit (or no threshold) : one archive (standard strategy) ;
      * - equal to or over the limit : several archives strictly under the limit (split strategy).
+     * With the "section" mode, chosen by the user : one archive per section (section strategy).
      * Other strategies (deferred backup for heavy courses...) can be chosen here later.
      *
      * @param int $courseid Course ID.
+     * @param string $mode "auto" (standard or split strategy, according to the size) or "section".
      * @return strategy
      */
-    public function get_strategy(int $courseid): strategy {
+    public function get_strategy(int $courseid, string $mode = 'auto'): strategy {
         $sizes = size_estimator::get_sizes($courseid);
         $limit = self::get_archive_limit();
+        if ($mode === 'section') {
+            return new section_strategy($sizes, $limit);
+        }
         if ($limit > 0 && $sizes->total >= $limit) {
             return new split_strategy($sizes, $limit);
         }
@@ -335,8 +340,10 @@ class manager {
             $fs->get_area_files(context_course::instance($courseid)->id, 'backup', 'course', 0, 'timecreated DESC', false));
         $parts = [];
         foreach ($candidates as $file) {
+            // Same prefix word ("part", "section"...) : archives of the same backup.
             if (preg_match('/^([^\W\d_]+)(\d+)_(.+)$/u', $file->get_filename(), $partmatches)
-                    && $partmatches[3] === $basename && $file->get_contextid() == $last->get_contextid()) {
+                    && $partmatches[1] === $matches[1] && $partmatches[3] === $basename
+                    && $file->get_contextid() == $last->get_contextid()) {
                 $parts[(int)$partmatches[2]] = $file;
             }
         }

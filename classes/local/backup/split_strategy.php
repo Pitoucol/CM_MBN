@@ -123,6 +123,41 @@ class split_strategy extends base_strategy {
     }
 
     /**
+     * Prefix of the file name of a part, in the site language : "part1_", "part2_"...
+     *
+     * @param \stdClass $part Part (see plan_parts()).
+     * @return string
+     */
+    protected function get_part_prefix(\stdClass $part): string {
+        global $CFG;
+        return get_string_manager()->get_string('backup_part_prefix', 'report_coursemanager', $part->number, $CFG->lang);
+    }
+
+    /**
+     * Title of a part in the backup popup, with its size and its file name.
+     *
+     * @param \stdClass $part Part (see plan_parts()), with its file name.
+     * @return string
+     */
+    protected function get_part_title(\stdClass $part): string {
+        return get_string('backup_step_part', 'report_coursemanager', (object) [
+            'number' => $part->number,
+            'size' => display_size($part->size),
+            'file' => s($part->filename),
+        ]);
+    }
+
+    /**
+     * Title of the step listing the archives in the backup popup.
+     *
+     * @param int $count Number of archives.
+     * @return string
+     */
+    protected function get_split_title(int $count): string {
+        return get_string('backup_title_split', 'report_coursemanager', $count);
+    }
+
+    /**
      * Launch the backup of a course, split in parts under the threshold, without asking anything to the user.
      *
      * @param int $courseid Course ID.
@@ -171,9 +206,7 @@ class split_strategy extends base_strategy {
                 // included by Moodle, and found again when restoring in the same course.
                 $this->set_setting($bc, 'questionbank', $part->questionbank ? 1 : 0);
 
-                $prefix = get_string_manager()->get_string('backup_part_prefix', 'report_coursemanager', $part->number,
-                    $CFG->lang);
-                $part->filename = $prefix . $basename;
+                $part->filename = $this->get_part_prefix($part) . $basename;
                 $this->set_setting($bc, 'filename', $part->filename);
                 $launched[] = $bc->get_backupid();
                 $result->inbackground = $this->launch_controller($bc, $userid);
@@ -198,11 +231,7 @@ class split_strategy extends base_strategy {
         // Parts : title with the file name, then question bank and sections, with their sizes.
         $archives = [];
         foreach ($parts as $part) {
-            $html = \html_writer::tag('h4', get_string('backup_step_part', 'report_coursemanager', (object) [
-                'number' => $part->number,
-                'size' => display_size($part->size),
-                'file' => s($part->filename),
-            ]), ['class' => 'coursemanager-step-part']);
+            $html = \html_writer::tag('h4', $this->get_part_title($part), ['class' => 'coursemanager-step-part']);
             // Question bank, in part 1 only : shown as soon as the course has questions, even without files
             // (its size is then 0 and not shown).
             if ($part->questionbank && ($this->sizes->questions > 0 || $this->sizes->questionbank > 0)) {
@@ -223,7 +252,7 @@ class split_strategy extends base_strategy {
             $archives[] = \html_writer::div($html, 'coursemanager-step-archive');
         }
         // Archives separated by a horizontal line.
-        $result->add_step(get_string('backup_title_split', 'report_coursemanager', count($parts)),
+        $result->add_step($this->get_split_title(count($parts)),
             implode(\html_writer::empty_tag('hr', ['class' => 'coursemanager-step-separator']), $archives));
 
         $this->add_launch_steps($result, true);

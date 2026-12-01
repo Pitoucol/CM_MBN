@@ -962,7 +962,7 @@ function report_coursemanager_wiris_cell($courseid, $check, $canconvert) {
  * @return string HTML.
  */
 function report_coursemanager_render_exports_tab($userid) {
-    global $OUTPUT, $PAGE, $SESSION;
+    global $CFG, $OUTPUT, $PAGE, $SESSION;
 
     $output = '';
 
@@ -1179,6 +1179,9 @@ function report_coursemanager_render_exports_tab($userid) {
             // For each archive (one, or one per part of a split backup), on one line : its size on the left, red over
             // the split threshold and green under it, and its download button on the right.
             $candownload = has_capability('moodle/backup:downloadfile', $context);
+            // Archives of a backup with one archive per section : "section<number>_" prefix in the site language.
+            $sectionword = rtrim(get_string_manager()->get_string('backup_section_prefix', 'report_coursemanager', '',
+                $CFG->lang), '_');
             $parts = [];
             foreach ($files as $index => $partfile) {
                 $size = $partfile->get_filesize();
@@ -1186,8 +1189,14 @@ function report_coursemanager_render_exports_tab($userid) {
                 $part = html_writer::span(display_size($size),
                     'small font-weight-bold fw-bold text-nowrap mr-2 me-2 ' . $sizeclass);
                 if ($candownload) {
-                    $label = (count($files) > 1) ? get_string('download_part', 'report_coursemanager', $index + 1)
-                        : get_string('download_backup', 'report_coursemanager');
+                    if (preg_match('/^([^\W\d_]+)(\d+)_/u', $partfile->get_filename(), $prefix)
+                            && $prefix[1] === $sectionword) {
+                        $label = get_string('download_section', 'report_coursemanager', (int)$prefix[2]);
+                    } else if (count($files) > 1) {
+                        $label = get_string('download_part', 'report_coursemanager', $index + 1);
+                    } else {
+                        $label = get_string('download_backup', 'report_coursemanager');
+                    }
                     $part .= html_writer::link(\report_coursemanager\local\backup\manager::get_download_url($partfile),
                         '<i class="fa fa-download" aria-hidden="true"></i> ' . $label,
                         ['class' => 'btn btn-outline-primary btn-sm rounded', 'title' => $partfile->get_filename()]);
@@ -1199,21 +1208,22 @@ function report_coursemanager_render_exports_tab($userid) {
             $downloadcell = '';
         }
 
+        // Choices of the backup menus : each choice is a small form sent by POST with the sesskey.
+        // Bootstrap 4 (Moodle 4.5) and 5 (Moodle 5.x) attributes of the menus are both set.
+        $actionform = function($action, $label, $params = []) use ($course) {
+            $inputs = '';
+            foreach (['courseid' => $course->id, 'action' => $action, 'sesskey' => sesskey()] + $params as $name => $value) {
+                $inputs .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+            }
+            return html_writer::tag('form',
+                $inputs . html_writer::tag('button', $label, ['type' => 'submit', 'class' => 'dropdown-item']),
+                ['method' => 'post', 'action' => (new moodle_url('/report/coursemanager/backup_course.php'))->out(false),
+                    'class' => 'm-0']);
+        };
         if (!has_capability('moodle/backup:backupcourse', $context)) {
             $actioncell = '';
         } else if ($failed) {
             // After a potential error : relaunch the backup, or go to the Moodle backup page.
-            // Bootstrap 4 (Moodle 4.5) and 5 (Moodle 5.x) attributes are both set.
-            // Each choice is a small form sent by POST with the sesskey.
-            $actionform = function($action, $label) use ($course) {
-                return html_writer::tag('form',
-                    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 'value' => $course->id])
-                    . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => $action])
-                    . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
-                    . html_writer::tag('button', $label, ['type' => 'submit', 'class' => 'dropdown-item']),
-                    ['method' => 'post', 'action' => (new moodle_url('/report/coursemanager/backup_course.php'))->out(false),
-                        'class' => 'm-0']);
-            };
             $actioncell = '
                 <div class="dropdown">
                     <a class="btn btn-outline-danger dropdown-toggle" href="#" role="button"
@@ -1230,9 +1240,21 @@ function report_coursemanager_render_exports_tab($userid) {
             $actioncell = html_writer::span('<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> '
                 . get_string('backup_in_progress', 'report_coursemanager'), 'text-info');
         } else {
-            $actioncell = $OUTPUT->single_button(
-                new moodle_url('/report/coursemanager/backup_course.php', ['courseid' => $course->id]),
-                get_string('launch_backup', 'report_coursemanager'), 'post');
+            // Backup : restorable archives split automatically under the threshold, or one archive per section.
+            $actioncell = '
+                <div class="dropdown">
+                    <button class="btn btn-secondary dropdown-toggle" type="button"
+                    data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    ' . get_string('launch_backup', 'report_coursemanager') . '
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right dropdown-menu-end">
+                        ' . $actionform('backup', get_string('backup_mode_auto', 'report_coursemanager'),
+                            ['mode' => 'auto']) . '
+                        ' . $actionform('backup', get_string('backup_mode_section', 'report_coursemanager'),
+                            ['mode' => 'section']) . '
+                    </div>
+                </div>
+            ';
         }
 
         // Same order as the headers.

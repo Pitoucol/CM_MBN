@@ -514,6 +514,16 @@ $string['backup_title_launch'] = 'Launch';
 $string['backup_title_restore'] = 'Restore';
 $string['backup_title_error'] = 'Backup not possible';
 
+// Backup with one archive per section.
+$string['backup_mode_auto'] = 'Restorable archives (automatic split)';
+$string['backup_mode_section'] = 'One archive per section';
+$string['backup_section_prefix'] = 'section{$a}_';
+$string['download_section'] = 'Section {$a}';
+$string['backup_title_bysection'] = 'One archive per section: {$a} archive(s)';
+$string['backup_step_section_part'] = '{$a->name} (about {$a->size}) → {$a->file}';
+$string['backup_step_restore_bysection'] = 'To restore the course: restore the archive of section 0 in a new course, then restore the other archives in this course with "Merge the backup into this course". Sections without activity have no archive.';
+$string['backup_error_bysection_limit'] = 'The archive of the section "{$a->name}" would weigh {$a->size}: an archive must weigh less than {$a->threshold}. The automatic backup is not possible because of the size of the backup, and no backup was created. Please make the backup yourself with the <a href="{$a->link}">manual backup of the course</a>.';
+
 // File aliases converted into real files (alias_files.php, "Downloads and exports" tab).
 $string['coursemanager:convertaliases'] = 'Convert the file aliases of a course into real files';
 $string['table_alias'] = 'Aliases';
