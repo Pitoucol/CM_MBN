@@ -159,8 +159,17 @@ abstract class base_strategy implements strategy {
                 'report_coursemanager')));
         if ($split) {
             $result->add_step(get_string('backup_title_restore', 'report_coursemanager'),
-                \html_writer::tag('p', get_string('backup_step_restore', 'report_coursemanager')));
+                \html_writer::tag('p', $this->get_restore_help()));
         }
+    }
+
+    /**
+     * How to restore a backup made of several archives, shown in the backup popup.
+     *
+     * @return string
+     */
+    protected function get_restore_help(): string {
+        return get_string('backup_step_restore', 'report_coursemanager');
     }
 
     /**

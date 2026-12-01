@@ -40,7 +40,8 @@ class size_estimator {
      * @param int $courseid Course ID.
      * @return \stdClass With common, questionbank and total sizes in bytes, questions and categories (numbers of
      *         questions and of question categories of the question bank), and sections : list of objects
-     *         (id, number, name, size, hasqbank, delegated : ids of delegated sections included), in course order.
+     *         (id, number, name, size, hasqbank, activities : number of activities, question banks excluded,
+     *         delegated : ids of delegated sections included), in course order.
      */
     public static function get_sizes(int $courseid): \stdClass {
         global $CFG, $DB;
@@ -70,6 +71,7 @@ class size_estimator {
                 'name' => get_section_name($course, $sectioninfo),
                 'size' => 0,
                 'hasqbank' => false,
+                'activities' => 0,
                 'delegated' => [],
             ];
         }
@@ -112,9 +114,16 @@ class size_estimator {
         $files->close();
 
         // Moodle 5.x question banks are activities : their section must be in the first part, with the question bank.
+        // Activities of each section, question banks excluded, to leave out the empty sections when backing up
+        // one archive per section.
         foreach ($cms as $cm) {
-            if ($cm->modname === 'qbank' && isset($sections[$mainsection($cm->sectionnum)])) {
+            if (!isset($sections[$mainsection($cm->sectionnum)])) {
+                continue;
+            }
+            if ($cm->modname === 'qbank') {
                 $sections[$mainsection($cm->sectionnum)]->hasqbank = true;
+            } else {
+                $sections[$mainsection($cm->sectionnum)]->activities++;
             }
         }
 

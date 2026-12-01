@@ -19,7 +19,8 @@ namespace report_coursemanager\local\backup;
 /**
  * Way of creating a course backup (.mbz) from the teachers dashboard.
  *
- * Strategies : "standard" (one archive) and "split" (several archives under the size threshold).
+ * Strategies : "standard" (one archive), "split" (several archives under the size threshold) and "section"
+ * (one archive per section, chosen by the user).
  * Other strategies can be added later and chosen by manager::get_strategy().
  *
  * @package    report_coursemanager
