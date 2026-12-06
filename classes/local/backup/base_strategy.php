@@ -64,8 +64,10 @@ abstract class base_strategy implements strategy {
         $mode = \async_helper::is_async_enabled() ? backup::MODE_ASYNC : backup::MODE_GENERAL;
         // Interactive controller, as on the Moodle backup page and in admin/cli/backup.php :
         // settings can be changed until finish_ui().
+        // The session is not released : without asynchronous backups, execute_plan() would close it, and the
+        // backup popup and the notification, stored in the session after the backup, would be lost.
         return new backup_controller(backup::TYPE_1COURSE, $courseid, backup::FORMAT_MOODLE,
-            backup::INTERACTIVE_YES, $mode, $userid, backup::RELEASESESSION_YES);
+            backup::INTERACTIVE_YES, $mode, $userid, backup::RELEASESESSION_NO);
     }
 
     /**
